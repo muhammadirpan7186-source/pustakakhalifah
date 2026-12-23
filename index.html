@@ -146,16 +146,18 @@
       z-index: 1;
     }
 
-/* Mode Baca Buku Sungguhan (Per Halaman) */
+/* Mode Baca Buku Sungguhan (Proporsi Kertas A5) */
     .reader-book {
       font-family: 'Lora', serif;
       background-color: var(--book-page);
       color: var(--text-main);
-      line-height: 1.85;
-      border-radius: 14px;
-      box-shadow: inset 0 0 25px rgba(0,0,0,0.05);
-      padding: 2rem 2.2rem;
-      min-height: 360px;
+      line-height: 1.9;
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08), inset 0 0 18px rgba(0,0,0,0.03);
+      padding: 2.2rem 2rem;
+      max-width: 580px; /* Lebar proporsional kertas A5 */
+      margin: 0 auto;   /* Posisi di tengah */
+      min-height: 520px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -163,8 +165,8 @@
       user-select: text;
     }
     .reader-page-content p {
-      margin-bottom: 1rem;
-      text-align: justify;
+      margin-bottom: 1.1rem;
+      text-align: left; /* Lebih nyaman dibaca dibanding justify */
     }
     .reader-nav {
       display: flex;
@@ -184,9 +186,7 @@
     @media (max-width: 576px) {
       .reader-book {
         padding: 1.25rem;
-      }
-      .reader-page-content p {
-        text-align: left;
+        min-height: 400px;
       }
     }
 
@@ -446,21 +446,26 @@
             </div>
           </div>
 
-          <!-- Bagian Rating & Komentar -->
-          <div class="p-4 rounded-4" style="background-color: var(--bg-main);">
+          <!-- Tombol Nilai Buku Ini (hanya muncul di halaman terakhir) -->
+          <div class="text-center mb-3 d-none" id="rateButtonWrapper">
+            <button class="btn btn-accent rounded-pill px-4 py-2 fw-semibold shadow-sm" onclick="toggleReviewSection()">
+              <i class="bi bi-star-fill me-1"></i> Nilai Buku Ini
+            </button>
+          </div>
+
+          <!-- Bagian Rating & Komentar (tersembunyi sampai tombol diklik) -->
+          <div class="p-4 rounded-4 d-none mx-auto" id="reviewSection" style="background-color: var(--bg-main); max-width: 580px;">
             <h5 class="fw-bold mb-3"><i class="bi bi-chat-heart-fill me-2" style="color: var(--color-accent);"></i>Beri Rating & Komentar</h5>
             <div class="row g-3 mb-4">
-              <div class="col-md-4">
+              <div class="col-12">
                 <input type="text" id="commentName" class="form-control mb-2" placeholder="Nama kamu...">
-                <div class="star-rating-input" id="starInput">
+                <div class="star-rating-input mb-2" id="starInput">
                   <i class="bi bi-star-fill active" data-val="1"></i>
                   <i class="bi bi-star-fill active" data-val="2"></i>
                   <i class="bi bi-star-fill active" data-val="3"></i>
                   <i class="bi bi-star-fill active" data-val="4"></i>
                   <i class="bi bi-star-fill active" data-val="5"></i>
                 </div>
-              </div>
-              <div class="col-md-8">
                 <textarea id="commentText" class="form-control mb-2" rows="2" placeholder="Tulis kesanmu setelah membaca karya ini..."></textarea>
                 <button class="btn btn-accent btn-sm rounded-pill px-4 fw-semibold" onclick="submitReview()">Kirim Penilaian</button>
               </div>
@@ -641,19 +646,34 @@
       const indicatorEl = document.getElementById('pageIndicator');
       const btnPrev = document.getElementById('btnPrevPage');
       const btnNext = document.getElementById('btnNextPage');
+      const isLastPage = currentPage >= bookPages.length - 1;
 
       // Tampilkan teaser hanya di halaman pertama
       document.getElementById('readerTeaser').classList.toggle('d-none', currentPage !== 0);
 
+      // Tampilkan tombol "Nilai Buku Ini" hanya di halaman terakhir
+      document.getElementById('rateButtonWrapper').classList.toggle('d-none', !isLastPage);
+      if (!isLastPage) {
+        document.getElementById('reviewSection').classList.add('d-none');
+      }
+
       contentEl.innerHTML = bookPages[currentPage] || '';
       indicatorEl.textContent = `Halaman ${currentPage + 1} dari ${bookPages.length}`;
       btnPrev.disabled = currentPage === 0;
-      btnNext.disabled = currentPage >= bookPages.length - 1;
+      btnNext.disabled = isLastPage;
 
       // Kembalikan scroll modal ke atas setiap ganti halaman
       const modalBody = document.querySelector('#readerModal .modal-body');
       if (modalBody) modalBody.scrollTop = 0;
     }
+
+    window.toggleReviewSection = () => {
+      const el = document.getElementById('reviewSection');
+      el.classList.toggle('d-none');
+      if (!el.classList.contains('d-none')) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
 
     window.changePage = (step) => {
       const next = currentPage + step;
