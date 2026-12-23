@@ -25,6 +25,14 @@
       font-family: 'Lora', serif;
       font-size: 16px;
     }
+    .reader-page-content img,
+    .ql-editor img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      margin: 12px auto;
+      display: block;
+    }
   </style>
   <!-- Google Fonts: Plus Jakarta Sans (UI) & Lora (Isi Buku) -->
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -147,27 +155,38 @@
     }
 
 /* Mode Baca Buku Sungguhan (Proporsi Kertas A5) */
+    /* Mode Baca Buku Sungguhan (Proporsi Kertas A5: ~148 x 210 mm) */
     .reader-book {
       font-family: 'Lora', serif;
       background-color: var(--book-page);
       color: var(--text-main);
-      line-height: 1.9;
+      line-height: 1.75;
       border-radius: 10px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.08), inset 0 0 18px rgba(0,0,0,0.03);
-      padding: 2.2rem 2rem;
-      max-width: 580px; /* Lebar proporsional kertas A5 */
-      margin: 0 auto;   /* Posisi di tengah */
-      min-height: 520px;
+      padding: 2rem 1.8rem;
+      max-width: 500px;       /* Lebar pas A5 di layar laptop */
+      width: 100%;
+      aspect-ratio: 148 / 210; /* Proporsi resmi kertas A5 */
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       touch-action: pan-y;
       user-select: text;
+      overflow: hidden;       /* Supaya kertas tidak melar ke bawah */
+    }
+    .reader-page-content {
+      flex-grow: 1;
+      overflow-y: auto;       /* Jika ada 1 halaman agak penuh, tetap bisa scroll rapi di dalam kertas */
+      padding-right: 4px;
     }
     .reader-page-content p {
-      margin-bottom: 1.1rem;
-      text-align: left; /* Lebih nyaman dibaca dibanding justify */
+      margin-bottom: 0.9rem;
+      text-align: left;
+      white-space: pre-line;  /* Agar spasi / enter (new line) tetap terbaca */
     }
+
+    
     .reader-nav {
       display: flex;
       justify-content: space-between;
@@ -516,13 +535,26 @@
       theme: 'snow',
       placeholder: 'Ketik atau tempel naskah lengkap di sini...',
       modules: {
-        toolbar: [
-          ['bold', 'italic', 'underline'],
-          [{ 'color': [] }],
-          [{ 'align': [] }],
-          [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-          ['clean']
-        ]
+        toolbar: {
+          container: [
+            ['bold', 'italic', 'underline'],
+            [{ 'color': [] }],
+            [{ 'align': [] }],
+            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+            ['link', 'image'], // <-- Tombol Link & Gambar
+            ['clean']
+          ],
+          handlers: {
+            image: function() {
+              const url = prompt('Masukkan URL gambar (contoh: https://.../gambar.jpg):');
+              if (url && url.trim() !== '') {
+                const range = this.quill.getSelection(true);
+                this.quill.insertEmbed(range.index, 'image', url.trim());
+                this.quill.setSelection(range.index + 1);
+              }
+            }
+          }
+        }
       }
     });
 
@@ -743,7 +775,7 @@
       document.getElementById('readerTeaser').textContent = book.teaser || '';
 
       // Pecah isi naskah menjadi beberapa halaman yang nyaman dibaca
-      bookPages = splitIntoPages(book.isi || '', window.innerWidth < 768 ? 600 : 950);
+      bookPages = splitIntoPages(book.isi || '', window.innerWidth < 768 ? 500 : 700);
       currentPage = 0;
       renderReaderPage();
 
