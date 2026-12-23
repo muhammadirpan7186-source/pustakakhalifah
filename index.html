@@ -154,8 +154,7 @@
       z-index: 1;
     }
 
-/* Mode Baca Buku Sungguhan (Proporsi Kertas A5) */
-    /* Mode Baca Buku Sungguhan (Proporsi Kertas A5: ~148 x 210 mm) */
+    /* Mode Baca Buku Sungguhan (Proporsi Kertas A5 yang Aman) */
     .reader-book {
       font-family: 'Lora', serif;
       background-color: var(--book-page);
@@ -163,39 +162,40 @@
       line-height: 1.75;
       border-radius: 10px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.08), inset 0 0 18px rgba(0,0,0,0.03);
-      padding: 2rem 1.8rem;
-      max-width: 500px;       /* Lebar pas A5 di layar laptop */
+      padding: 2rem 1.8rem 1.25rem;
+      max-width: 500px;
       width: 100%;
-      aspect-ratio: 148 / 210; /* Proporsi resmi kertas A5 */
+      height: 75vh;            /* Menyesuaikan tinggi layar agar tidak terpotong */
+      min-height: 480px;
+      max-height: 700px;       /* Proporsi tinggi kertas A5 */
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       touch-action: pan-y;
       user-select: text;
-      overflow: hidden;       /* Supaya kertas tidak melar ke bawah */
     }
-    .reader-page-content {
-      flex-grow: 1;
-      overflow-y: auto;       /* Jika ada 1 halaman agak penuh, tetap bisa scroll rapi di dalam kertas */
-      padding-right: 4px;
+    .reader-page-content-wrapper {
+      flex: 1 1 auto;
+      overflow-y: auto;        /* Teks yang berlebih di-scroll di dalam area teks saja */
+      padding-right: 6px;
     }
     .reader-page-content p {
       margin-bottom: 0.9rem;
       text-align: left;
-      white-space: pre-line;  /* Agar spasi / enter (new line) tetap terbaca */
+      white-space: pre-line;
     }
-
-    
     .reader-nav {
+      flex-shrink: 0;          /* Memastikan tombol Sebelumnya/Selanjutnya TIDAK pernah hilang/terpotong */
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 1.5rem;
-      padding-top: 1rem;
+      margin-top: 1rem;
+      padding-top: 0.85rem;
       border-top: 1px dashed rgba(157, 132, 168, 0.35);
       gap: 0.75rem;
     }
+    
     .reader-page-indicator {
       font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 0.85rem;
@@ -452,7 +452,7 @@
         </div>
         <div class="modal-body p-3 p-md-4">
           <div class="reader-book mb-4" id="readerBookBox">
-            <div>
+            <div class="reader-page-content-wrapper">
               <p class="fst-italic text-muted border-start border-3 ps-3 mb-4 small" id="readerTeaser"></p>
               <div class="reader-page-content" id="readerContent" style="font-size: 16px;"></div>
             </div>
