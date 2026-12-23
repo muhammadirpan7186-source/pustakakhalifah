@@ -154,7 +154,7 @@
       z-index: 1;
     }
 
-    /* Mode Baca Buku Sungguhan (Proporsi Kertas A5 yang Aman) */
+    /* Mode Baca Buku Sungguhan (Proporsi Persis 14,5 cm x 20 cm) */
     .reader-book {
       font-family: 'Lora', serif;
       background-color: var(--book-page);
@@ -163,11 +163,11 @@
       border-radius: 10px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.08), inset 0 0 18px rgba(0,0,0,0.03);
       padding: 2rem 1.8rem 1.25rem;
-      max-width: 500px;
-      width: 100%;
-      height: 75vh;            /* Menyesuaikan tinggi layar agar tidak terpotong */
-      min-height: 480px;
-      max-height: 700px;       /* Proporsi tinggi kertas A5 */
+      aspect-ratio: 145 / 200; /* Rasio persis 14,5 cm (lebar) x 20 cm (tinggi) */
+      height: 78vh;            /* Menyesuaikan tinggi layar agar tidak terpotong */
+      max-height: 680px;
+      width: auto;             /* Lebar otomatis mengikuti rasio 145 / 200 */
+      max-width: 100%;         /* Tetap aman di layar HP yang sempit */
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -175,6 +175,7 @@
       touch-action: pan-y;
       user-select: text;
     }
+    
     .reader-page-content-wrapper {
       flex: 1 1 auto;
       overflow-y: auto;        /* Teks yang berlebih di-scroll di dalam area teks saja */
