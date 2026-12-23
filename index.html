@@ -426,6 +426,8 @@
           <div class="d-flex align-items-center gap-2">
             <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="changeFontSize(-1)">A-</button>
             <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="changeFontSize(1)">A+</button>
+            <button class="btn btn-sm btn-outline-secondary rounded-circle" id="btnFullscreen" onclick="toggleFullPage()" title="Layar Penuh">
+                <i class="bi bi-arrows-fullscreen" id="iconFullscreen"></i></button>
             <button type="button" class="btn-close ms-2" data-bs-dismiss="modal"></button>
           </div>
         </div>
@@ -674,6 +676,34 @@
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
+
+    // Fitur Full Page (Layar Penuh)
+    window.toggleFullPage = () => {
+      const dialog = document.querySelector('#readerModal .modal-dialog');
+      const icon = document.getElementById('iconFullscreen');
+      const isFull = dialog.classList.toggle('modal-fullscreen');
+
+      // Ganti ikon antara perbesar dan perkecil
+      icon.className = isFull ? 'bi bi-fullscreen-exit' : 'bi bi-arrows-fullscreen';
+
+      // Aktifkan/matikan fullscreen browser juga (opsional jika didukung)
+      if (isFull && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (!isFull && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
+
+    // Kembalikan ke ukuran normal jika user menutup modal baca atau menekan ESC
+    document.getElementById('readerModal').addEventListener('hidden.bs.modal', () => {
+      const dialog = document.querySelector('#readerModal .modal-dialog');
+      const icon = document.getElementById('iconFullscreen');
+      dialog.classList.remove('modal-fullscreen');
+      if (icon) icon.className = 'bi bi-arrows-fullscreen';
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
 
     window.changePage = (step) => {
       const next = currentPage + step;
