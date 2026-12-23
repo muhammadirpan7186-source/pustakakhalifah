@@ -7,6 +7,25 @@
   <!-- Bootstrap 5 & Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Quill Rich Text Editor -->
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+  <style>
+    /* Menyesuaikan warna editor dengan Mode Terang/Gelap */
+    .ql-toolbar.ql-snow, .ql-container.ql-snow {
+      border-color: rgba(157, 132, 168, 0.35);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+    }
+    .ql-toolbar.ql-snow {
+      border-radius: 10px 10px 0 0;
+    }
+    .ql-container.ql-snow {
+      border-radius: 0 0 10px 10px;
+      min-height: 220px;
+      font-family: 'Lora', serif;
+      font-size: 16px;
+    }
+  </style>
   <!-- Google Fonts: Plus Jakarta Sans (UI) & Lora (Isi Buku) -->
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
@@ -127,24 +146,47 @@
       z-index: 1;
     }
 
-    /* Mode Baca Buku Sungguhan */
+/* Mode Baca Buku Sungguhan (Per Halaman) */
     .reader-book {
       font-family: 'Lora', serif;
       background-color: var(--book-page);
       color: var(--text-main);
-      line-height: 1.9;
-      border-radius: 12px;
-      box-shadow: inset 0 0 25px rgba(0,0,0,0.06);
-      padding: 2rem;
+      line-height: 1.85;
+      border-radius: 14px;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.05);
+      padding: 2rem 2.2rem;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      touch-action: pan-y;
+      user-select: text;
     }
-    .reader-columns {
-      column-count: 1;
-      column-gap: 3rem;
-      column-rule: 1px solid rgba(157, 132, 168, 0.25);
+    .reader-page-content p {
+      margin-bottom: 1rem;
+      text-align: justify;
     }
-    @media (min-width: 992px) {
-      .reader-columns {
-        column-count: 2;
+    .reader-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px dashed rgba(157, 132, 168, 0.35);
+      gap: 0.75rem;
+    }
+    .reader-page-indicator {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    @media (max-width: 576px) {
+      .reader-book {
+        padding: 1.25rem;
+      }
+      .reader-page-content p {
+        text-align: left;
       }
     }
 
@@ -361,7 +403,7 @@
           </div>
           <div class="mb-2">
             <label class="form-label fw-semibold small">Isi Naskah Lengkap</label>
-            <textarea id="formIsi" class="form-control" rows="6" placeholder="Ketik atau tempel naskah lengkap di sini..."></textarea>
+            <div id="quillEditor"></div>
           </div>
         </div>
         <div class="modal-footer border-0">
@@ -388,9 +430,20 @@
           </div>
         </div>
         <div class="modal-body p-3 p-md-4">
-          <div class="reader-book mb-4">
-            <p class="fst-italic text-muted border-start border-3 ps-3 mb-4" id="readerTeaser"></p>
-            <div class="reader-columns" id="readerContent" style="font-size: 16px;"></div>
+          <div class="reader-book mb-4" id="readerBookBox">
+            <div>
+              <p class="fst-italic text-muted border-start border-3 ps-3 mb-4 small" id="readerTeaser"></p>
+              <div class="reader-page-content" id="readerContent" style="font-size: 16px;"></div>
+            </div>
+            <div class="reader-nav">
+              <button class="btn btn-outline-secondary rounded-pill px-3 btn-sm fw-semibold" id="btnPrevPage" onclick="changePage(-1)">
+                <i class="bi bi-chevron-left me-1"></i> Sebelumnya
+              </button>
+              <span class="reader-page-indicator" id="pageIndicator">Halaman 1 / 1</span>
+              <button class="btn btn-primary-soft rounded-pill px-3 btn-sm fw-semibold" id="btnNextPage" onclick="changePage(1)">
+                Selanjutnya <i class="bi bi-chevron-right ms-1"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Bagian Rating & Komentar -->
@@ -421,6 +474,7 @@
 
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 
   <!-- Firebase SDK (Modular v10) -->
   <script type="module">
@@ -451,6 +505,19 @@
     let currentFontSize = 16;
     let selectedRating = 5;
     let isAdmin = sessionStorage.getItem('isAdmin') === 'true';
+    const quill = new Quill('#quillEditor', {
+      theme: 'snow',
+      placeholder: 'Ketik atau tempel naskah lengkap di sini...',
+      modules: {
+        toolbar: [
+          ['bold', 'italic', 'underline'],
+          [{ 'color': [] }],
+          [{ 'align': [] }],
+          [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+          ['clean']
+        ]
+      }
+    });
 
     // Sinkronisasi Real-Time dari Firestore
     onSnapshot(booksCol, (snapshot) => {
@@ -520,6 +587,103 @@
     };
 
     // Buka Mode Baca & Tambah Views
+   let bookPages = [];
+    let currentPage = 0;
+
+    function splitIntoPages(htmlContent, maxChars = 950) {
+      const content = (htmlContent || '').trim();
+      if (!content) return ['<p class="text-muted">Isi naskah kosong.</p>'];
+
+      // Jika data lama masih berupa teks polos (belum ada tag HTML <p>)
+      if (!content.includes('<p') && !content.includes('<div')) {
+        const paragraphs = content.split(/\n+/).map(p => p.trim()).filter(p => p.length > 0);
+        const pages = [];
+        let current = '';
+        for (const p of paragraphs) {
+          if ((current.length + p.length) > maxChars && current.length > 0) {
+            pages.push(current);
+            current = `<p>${p}</p>`;
+          } else {
+            current += `<p>${p}</p>`;
+          }
+        }
+        if (current) pages.push(current);
+        return pages;
+      }
+
+      // Jika data baru dari Quill Editor (mempertahankan Bold, Italic, Warna, Align)
+      const temp = document.createElement('div');
+      temp.innerHTML = content;
+      const blocks = Array.from(temp.children);
+      if (blocks.length === 0) return [content];
+
+      const pages = [];
+      let currentHtml = '';
+      let currentLen = 0;
+
+      for (const el of blocks) {
+        const len = (el.textContent || '').length;
+        if ((currentLen + len) > maxChars && currentLen > 0) {
+          pages.push(currentHtml);
+          currentHtml = el.outerHTML;
+          currentLen = len;
+        } else {
+          currentHtml += el.outerHTML;
+          currentLen += len;
+        }
+      }
+      if (currentHtml) pages.push(currentHtml);
+      return pages;
+    }
+
+    function renderReaderPage() {
+      const contentEl = document.getElementById('readerContent');
+      const indicatorEl = document.getElementById('pageIndicator');
+      const btnPrev = document.getElementById('btnPrevPage');
+      const btnNext = document.getElementById('btnNextPage');
+
+      // Tampilkan teaser hanya di halaman pertama
+      document.getElementById('readerTeaser').classList.toggle('d-none', currentPage !== 0);
+
+      contentEl.innerHTML = bookPages[currentPage] || '';
+      indicatorEl.textContent = `Halaman ${currentPage + 1} dari ${bookPages.length}`;
+      btnPrev.disabled = currentPage === 0;
+      btnNext.disabled = currentPage >= bookPages.length - 1;
+
+      // Kembalikan scroll modal ke atas setiap ganti halaman
+      const modalBody = document.querySelector('#readerModal .modal-body');
+      if (modalBody) modalBody.scrollTop = 0;
+    }
+
+    window.changePage = (step) => {
+      const next = currentPage + step;
+      if (next >= 0 && next < bookPages.length) {
+        currentPage = next;
+        renderReaderPage();
+      }
+    };
+
+    // Dukungan swipe kiri/kanan di HP & tablet
+    let touchStartX = 0;
+    const readerBox = document.getElementById('readerBookBox');
+    readerBox.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    readerBox.addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (diff < -50) window.changePage(1);  // Geser kiri -> Next
+      if (diff > 50) window.changePage(-1);  // Geser kanan -> Prev
+    }, { passive: true });
+
+    // Dukungan tombol panah keyboard di laptop
+    document.addEventListener('keydown', (e) => {
+      const isOpen = document.getElementById('readerModal').classList.contains('show');
+      if (!isOpen || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') window.changePage(1);
+      if (e.key === 'ArrowLeft') window.changePage(-1);
+    });
+
+    // Buka Mode Baca & Tambah Views
     window.openReader = async (id) => {
       const book = allBooks.find(b => b.id === id);
       if (!book) return;
@@ -527,7 +691,12 @@
       document.getElementById('readerTitle').textContent = book.judul;
       document.getElementById('readerMeta').textContent = `Oleh ${book.penulis} (${book.kelas || '-'}) • ${book.kategori}`;
       document.getElementById('readerTeaser').textContent = book.teaser || '';
-      document.getElementById('readerContent').innerHTML = (book.isi || '').replace(/\n/g, '<br><br>');
+
+      // Pecah isi naskah menjadi beberapa halaman yang nyaman dibaca
+      bookPages = splitIntoPages(book.isi || '', window.innerWidth < 768 ? 600 : 950);
+      currentPage = 0;
+      renderReaderPage();
+
       renderComments(book.reviews || []);
 
       const modal = new bootstrap.Modal(document.getElementById('readerModal'));
@@ -581,7 +750,7 @@
         coverUrl: document.getElementById('formCoverUrl').value.trim(),
         isRekomendasi: document.getElementById('formRekomendasi').checked,
         teaser: document.getElementById('formTeaser').value.trim(),
-        isi: document.getElementById('formIsi').value.trim()
+        isi: quill.root.innerHTML
       };
       if (!data.judul || !data.penulis) return alert('Judul dan Penulis wajib diisi!');
 
@@ -630,11 +799,12 @@
         document.getElementById('formCoverUrl').value = b.coverUrl || '';
         document.getElementById('formRekomendasi').checked = !!b.isRekomendasi;
         document.getElementById('formTeaser').value = b.teaser || '';
-        document.getElementById('formIsi').value = b.isi || '';
+        quill.root.innerHTML = b.isi || '';
       } else {
-        ['formJudul','formPenulis','formKelas','formCoverUrl','formTeaser','formIsi'].forEach(i => document.getElementById(i).value = '');
+        ['formJudul','formPenulis','formKelas','formCoverUrl','formTeaser'].forEach(i => document.getElementById(i).value = '');
         document.getElementById('formWarna').value = '#9D84A8';
         document.getElementById('formRekomendasi').checked = false;
+        quill.root.innerHTML = '';
       }
       updateMockupPreview();
       new bootstrap.Modal(document.getElementById('bookFormModal')).show();
