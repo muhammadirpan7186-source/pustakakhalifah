@@ -894,10 +894,22 @@
     window.updateMockupPreview = () => {
       const m = document.getElementById('previewMockup');
       const url = document.getElementById('formCoverUrl').value.trim();
+      const overlay = m.querySelector('.book-mockup-overlay');
+      const dim = m.querySelector('.cover-dim');
+
       m.style.backgroundColor = document.getElementById('formWarna').value;
       m.style.backgroundImage = url ? `url('${url}')` : 'none';
       document.getElementById('previewJudul').textContent = document.getElementById('formJudul').value || 'Judul Buku';
       document.getElementById('previewPenulis').textContent = document.getElementById('formPenulis').value || 'Nama Penulis';
+
+      // Sembunyikan teks overlay & efek gelap jika gambar mockup diisi
+      if (url) {
+        if (overlay) overlay.style.display = 'none';
+        if (dim) dim.style.display = 'none';
+      } else {
+        if (overlay) overlay.style.display = 'flex';
+        if (dim) dim.style.display = 'block';
+      }
     };
 
     // Navigasi, Filter, Tema & Auth Sederhana
